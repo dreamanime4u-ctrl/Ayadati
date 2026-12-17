@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.dentalclinic",
+  "appName": "عيادتي",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f2f6f7" }
+}

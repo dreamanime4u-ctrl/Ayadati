@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(clinicId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/clinics/$(clinicId)/members/$(request.auth.uid));
+    }
+
+    function memberRole(clinicId) {
+      return get(/databases/$(database)/documents/clinics/$(clinicId)/members/$(request.auth.uid)).data.role;
+    }
+
+    function isDoctor(clinicId) {
+      return isMember(clinicId) && memberRole(clinicId) == 'doctor';
+    }
+
+    function canManageFinance(clinicId) {
+      return isMember(clinicId)
+        && memberRole(clinicId) in ['doctor', 'admin'];
+    }
+
+    match /clinics/{clinicId} {
+      allow read: if isMember(clinicId);
+      allow write: if isDoctor(clinicId);
+
+      match /members/{uid} {
+        allow read: if isMember(clinicId);
+        // Membership and role changes must be performed by trusted admin tooling,
+        // not by a normal client app.
+        allow write: if false;
+      }
+
+      match /patients/{patientId} {
+        allow read, create, update: if isMember(clinicId);
+        allow delete: if isDoctor(clinicId);
+      }
+
+      match /appointments/{appointmentId} {
+        allow read, create, update: if isMember(clinicId);
+        allow delete: if isDoctor(clinicId);
+      }
+
+      match /visits/{visitId} {
+        allow read, create, update: if isMember(clinicId);
+        allow delete: if isDoctor(clinicId);
+      }
+
+      match /payments/{paymentId} {
+        allow read: if canManageFinance(clinicId);
+        allow create, update: if canManageFinance(clinicId);
+        allow delete: if isDoctor(clinicId);
+      }
+
+      match /expenses/{expenseId} {
+        allow read, create, update: if canManageFinance(clinicId);
+        allow delete: if isDoctor(clinicId);
+      }
+
+      match /auditLogs/{logId} {
+        allow read: if isDoctor(clinicId);
+        allow create: if isMember(clinicId);
+        allow update, delete: if false;
+      }
+    }
+
+    // Deny everything not explicitly covered above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
