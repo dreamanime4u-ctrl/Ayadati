@@ -20,11 +20,13 @@ jobs:
       - uses: android-actions/setup-android@v3
       - name: Install dependencies
         run: npm install
+      - name: Generate Ayadati icon assets
+        run: node scripts/generate-icons.mjs
       - name: Create Android project
         run: |
           npx cap add android
           sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
-      - name: Generate icon and splash
+      - name: Generate Android launcher icons and splash
         run: npx capacitor-assets generate --android
       - name: Sync web files
         run: npx cap sync android
@@ -57,6 +59,8 @@ jobs:
           java-version: 17
       - uses: android-actions/setup-android@v3
       - run: npm install
+      - name: Generate Ayadati icon assets
+        run: node scripts/generate-icons.mjs
       - run: |
           npx cap add android
           sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
